@@ -73,11 +73,12 @@ describe('vector tile worker source', () => {
             '0': {
                 status: 'done',
                 vectorTile: {},
+                tileID: {unwrapTo: () => ({})},
                 parse
             } as any as WorkerTile
         };
 
-        const reloadPromise = source.reloadTile({uid: 0} as any as WorkerTileParameters);
+        const reloadPromise = source.reloadTile({uid: 0, tileID: {wrap: 0}} as any as WorkerTileParameters);
         expect(parse).toHaveBeenCalledTimes(1);
         await expect(reloadPromise).resolves.toBeTruthy();
     });
@@ -619,8 +620,9 @@ describe('vector tile worker source', () => {
         );
     });
 
-    test('VectorTileWorkerSource.loadTile skips parsing and returns unmodified when e-tags match', async () => {
+    test('VectorTileWorkerSource.loadTile skips parsing and returns unmodified when e-tags match a tile this worker has loaded', async () => {
         const source = new VectorTileWorkerSource(actor, new StyleLayerIndex(), []);
+        source.tileState.loaded = {'0': {etag: '"v1"'} as any as WorkerTile};
 
         source.decodeTileData = () => {
             throw new Error('decodeTileData should not be called when etag matches');
@@ -682,7 +684,7 @@ describe('VectorTileWorkerSource.loadVectorTile', () => {
         expect(decodeTileData).not.toHaveBeenCalled();
     });
 
-    test('gives a tile beyond the maxzoom decoded and encoded, as the part of the tile at the maxzoom that it covers', async () => {
+    test('gives a tile beyond the maxzoom decoded and encoded, as the part of every layer of the tile at the maxzoom that it covers', async () => {
         const rawTileData = bufferToArrayBuffer(fs.readFileSync(path.join(__dirname, '/../../test/unit/assets/mbsv5-6-18-23.vector.pbf')));
         server.respondWith('http://localhost:2900/faketile.pbf', request => request.respond(200, {'Content-Type': 'application/pbf'}, rawTileData as any));
         const layerIndex = new StyleLayerIndex([{id: 'water', type: 'fill', source: 'source', 'source-layer': 'water'}]);
@@ -698,8 +700,13 @@ describe('VectorTileWorkerSource.loadVectorTile', () => {
             },
         } as WorkerTileParameters, new AbortController());
 
-        expect(Object.keys(tileData.vectorTile.layers)).toEqual(['water']);
-        expect(Object.keys(new VectorTile(new PbfReader(tileData.rawData as ArrayBuffer)).layers)).toEqual(['water']);
+        // Every layer of the tile at the maxzoom that has features here, not only the styled `water`.
+        const layers = Object.keys(new VectorTile(new PbfReader(rawTileData)).layers)
+            .filter(layer => tileData.vectorTile.layers[layer]);
+        expect(layers).toContain('water');
+        expect(layers.length).toBeGreaterThan(1);
+        expect(Object.keys(tileData.vectorTile.layers)).toEqual(layers);
+        expect(Object.keys(new VectorTile(new PbfReader(tileData.rawData as ArrayBuffer)).layers)).toEqual(layers);
         expect(tileData.encoding).toBe('mvt');
     });
 });

@@ -5,6 +5,7 @@ import {RasterDEMTileWorkerSource} from './raster_dem_tile_worker_source.ts';
 import {setProjectionHandler} from './projection_handler_worker.ts';
 import {rtlWorkerPlugin, type RTLTextPlugin} from './rtl_text_plugin_worker.ts';
 import {GeoJSONWorkerSource, type LoadGeoJSONParameters} from './geojson_worker_source.ts';
+import {CombinatorWorkerSource, type SetCombinatorTreeParameters} from './combinator_worker_source.ts';
 import {isWorker} from '../util/util.ts';
 import {addProtocol, removeProtocol} from './protocol_crud.ts';
 import {makeRequest} from '../util/ajax.ts';
@@ -172,6 +173,10 @@ export default class Worker {
             return (this._getWorkerSource(mapId, params.type, params.source) as GeoJSONWorkerSource).loadData(params);
         });
 
+        this.actor.registerMessageHandler(MessageType.setCombinatorTree, (mapId: string, params: SetCombinatorTreeParameters) => {
+            return (this._getWorkerSource(mapId, params.type, params.source) as CombinatorWorkerSource).setTree(params);
+        });
+
         this.actor.registerMessageHandler(MessageType.loadTile, (mapId: string, params: WorkerTileParameters) => {
             return this._getWorkerSource(mapId, params.type, params.source).loadTile(params);
         });
@@ -324,6 +329,11 @@ export default class Worker {
                     break;
                 case 'geojson':
                     this.workerSources[mapId][sourceType][sourceName] = new GeoJSONWorkerSource(actor, this._getLayerIndex(mapId), this._getAvailableImages(mapId));
+                    break;
+                case 'geojson-layers':
+                case 'union':
+                case 'difference':
+                    this.workerSources[mapId][sourceType][sourceName] = new CombinatorWorkerSource(actor, this._getLayerIndex(mapId), this._getAvailableImages(mapId));
                     break;
                 default:
                     this.workerSources[mapId][sourceType][sourceName] = new (this.externalWorkerSourceTypes[sourceType])(actor, this._getLayerIndex(mapId), this._getAvailableImages(mapId));

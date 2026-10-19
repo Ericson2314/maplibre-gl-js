@@ -99,7 +99,8 @@ export abstract class VectorWorkerSource implements WorkerSource {
     /**
      * Loads a tile's data, not yet parsed into buckets: what {@link VectorWorkerSource.loadTile}
      * parses, fetched or computed as it would be, for code in the worker that reads a source's tiles
-     * rather than drawing them. Resolves to null for a tile without data.
+     * rather than drawing them, such as the source combinators, whose operands are sources of this
+     * class. Resolves to null for a tile without data.
      */
     abstract loadVectorTile(params: WorkerTileParameters, abortController: AbortController): Promise<LoadVectorTileResult | null>;
 

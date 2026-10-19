@@ -1,5 +1,6 @@
 ## main
 ### ✨ Features and improvements
+- Add the `union` and `difference` source types, which combine other sources' tiles layer by layer, and `geojson-layers`, GeoJSON with a layer per member
 - _...Add new stuff here..._
 
 ### 🐞 Bug fixes

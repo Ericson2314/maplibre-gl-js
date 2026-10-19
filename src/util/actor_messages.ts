@@ -1,3 +1,4 @@
+import type {SetCombinatorTreeParameters} from '../source/combinator_worker_source.ts';
 import type {LoadGeoJSONParameters} from '../source/geojson_worker_source.ts';
 import type {TileParameters, WorkerDEMTileParameters, WorkerTileParameters, WorkerTileResult} from '../source/worker_source.ts';
 import type {DEMData} from '../data/dem_data.ts';
@@ -117,6 +118,7 @@ export const enum MessageType {
     removeDEMTile = 'RDT',
     getResource = 'GR',
     ping = 'PI',
+    setCombinatorTree = 'SCT',
 }
 
 /**
@@ -129,6 +131,7 @@ export type RequestResponseMessageMap = {
     [MessageType.getClusterChildren]: [ClusterIDAndSource, GeoJSON.Feature[]];
     [MessageType.getClusterLeaves]: [GetClusterLeavesParams, GeoJSON.Feature[]];
     [MessageType.loadData]: [LoadGeoJSONParameters, GeoJSONWorkerSourceLoadDataResult];
+    [MessageType.setCombinatorTree]: [SetCombinatorTreeParameters, void];
     [MessageType.loadTile]: [WorkerTileParameters, WorkerTileResult];
     [MessageType.reloadTile]: [WorkerTileParameters, WorkerTileResult];
     [MessageType.getGlyphs]: [GetGlyphsParameters, GlyphMap];
